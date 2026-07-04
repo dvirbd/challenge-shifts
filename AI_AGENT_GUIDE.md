@@ -13,6 +13,7 @@ The app is designed for a user who receives monthly shift schedules and wants to
 ## Main Files
 
 - `challenge-shifts.html` — the complete app. It contains HTML, CSS, JavaScript, and an embedded logo as a Data URL.
+- `index.html` — deployable copy for static hosting. Keep it synchronized with `challenge-shifts.html` when editing the app.
 - `README.md` — public-facing GitHub README.
 - `AI_AGENT_GUIDE.md` — this file, for future AI/code agents.
 
@@ -134,6 +135,59 @@ Important code location:
 
 Do not replace this with fixed-height chip scrolling unless requested. The current solution keeps all selected shifts visible while avoiding accidental grid jumps.
 
+## ICS Import
+
+The app can import shifts from ICS data without adding a backend or dependencies.
+
+Supported user inputs:
+
+- A local `.ics` file via `FileReader` — primary/recommended.
+- Pasted ICS text.
+- A runtime-only ICS link from the user — best effort only because CORS commonly blocks static browser apps.
+
+Privacy/security rules:
+
+- Never hardcode a personal ICS link.
+- Never save the ICS link to `localStorage`, `sessionStorage`, cookies, IndexedDB, README examples, or app code.
+- Do not add a backend, proxy, tracking, or external parser dependency.
+
+CORS limitation:
+
+- Direct `fetch(url)` from a static page works only when the ICS provider allows browser CORS.
+- Calendar providers may work in Google Calendar because Google imports server-to-server; that does not imply browser `fetch` will work.
+- If CORS/network access fails, show a clear Hebrew error and use local-file or pasted-text import as the fallback.
+
+Important code locations:
+
+- `showImportPanel()` opens the import UI. Keep file upload / pasted text as the primary UX and URL import as a secondary best-effort option.
+- `resetImportInputs()` clears file/text/link controls whenever starting/collapsing import so choosing the same `.ics` file again still fires the file input `change` event.
+- `importFromIcsUrl()` fetches a user-entered link for the current runtime only.
+- `importFromIcsFile(file)` reads a local `.ics` file.
+- `importFromPastedIcs()` imports pasted ICS content.
+- `unfoldIcsLines(text)` handles folded ICS lines.
+- `parseIcsProperty(line)` parses `NAME;PARAM=VALUE:content` lines.
+- `parseIcsEvents(text)` extracts `VEVENT` blocks.
+- `parseIcsDateTime(prop)` supports UTC `Z`, floating local values, and `TZID=Asia/Jerusalem`.
+- `matchShiftTypeFromTimes(start, end)` maps event wall-clock times to `SHIFT_TIMES`.
+- `shiftFromIcsEvent(event)` converts one event to the app state shape.
+- `syncSelectionFromPickerNow()` reads the currently centered month/year picker values immediately before import; call it before filtering imported events.
+- `visibleRangeForMonth(year, month)` mirrors `renderGrid()` by including the Sunday-through-Saturday weeks that overlap the selected month.
+- `importIcsText(text, sourceLabel)` performs batch import for that visible range only, applies one-shift-per-date overwrite behavior, updates `shifts`, renders the same grid/chips, and reports skipped/overwritten/out-of-range events.
+- `setShiftByDate(y, m, d, type)` is the state-only helper shared by manual editing and batch import.
+
+
+Import UX rule:
+
+- After a successful import, call `collapseImportPanel()` so file/text/link controls are hidden again. The top month picker and the two main start buttons remain available.
+- If the user clicks a main start button while shifts already exist, ask for confirmation before clearing the current board.
+
+Mapping rule:
+
+- Match by exact start/end wall-clock times from `SHIFT_TIMES`, not by `SUMMARY` text.
+- Import only events whose start date is inside the selected month's visible calendar range: the month plus any leading/trailing days needed to complete the first/last week. Feeds may contain multiple months and those must not all be imported together.
+- Night shift starts on the event start date and must end the next calendar day.
+- All-day events, missing `DTEND`, unsupported time zones, out-of-visible-range events, and non-matching hours are skipped with a user-facing skipped count.
+
 ## ICS Export
 
 `doExport()` creates the calendar file locally in the browser.
@@ -221,9 +275,17 @@ Existing shift → Empty
 ```
 
 5. Add many shifts and verify the grid does not jump unexpectedly.
-6. Click a selected-shift chip and verify the Google Calendar URL includes `text`, `dates`, `location`, and `ctz` — no `details` parameter.
-7. Click the `×` inside a selected-shift chip and verify it deletes the shift without opening Google Calendar.
-8. Export ICS and check:
+6. Test ICS import with local sample content/file:
+   - Morning `06:00–14:30`.
+   - Afternoon `14:00–22:30`.
+   - Night `22:00–06:30` next day.
+   - Mid `10:00–18:30`.
+   - At least one UTC `Z` event and one floating/local event.
+   - Confirm skipped/overwrite counts when applicable.
+7. Test failed URL import and verify the Hebrew CORS/network fallback message points to pasted text or local file import.
+8. Click a selected-shift chip and verify the Google Calendar URL includes `text`, `dates`, `location`, and `ctz` — no `details` parameter.
+9. Click the `×` inside a selected-shift chip and verify it deletes the shift without opening Google Calendar.
+10. Export ICS and check:
    - Summary format is correct.
    - Night shift ends the next day.
    - Times have `Z` suffix.
@@ -233,6 +295,6 @@ Existing shift → Empty
 
 - Single-file app for easy sharing and GitHub Pages hosting.
 - No automatic OCR/AI recognition.
-- No external API calls.
-- No localStorage persistence currently; refreshing clears selected shifts.
+- No fixed external API calls; the only network import path is a secondary user-provided runtime ICS link, with local file/paste as the primary path and fallback for CORS failures.
+- No localStorage persistence currently; refreshing clears selected shifts and any entered ICS link.
 - The app is optimized for fast manual entry rather than complex scheduling logic.

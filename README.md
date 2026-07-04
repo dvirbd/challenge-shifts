@@ -8,6 +8,7 @@ The app is designed for manual shift entry: choose a month, tap the relevant day
 
 - Hebrew RTL interface
 - Fast manual shift selection
+- Optional ICS import from a local `.ics` file, pasted ICS text, or a best-effort calendar link
 - Full-week calendar view, including days from the previous or next month when needed
 - Four shift types: morning, afternoon, night, and mid
 - One shift per day
@@ -52,6 +53,31 @@ The generated link includes:
 
 The link intentionally does **not** include a `details` parameter.
 
+## ICS Import
+
+The app can import shifts from an ICS source in three local/static-friendly ways:
+
+- A local `.ics` file selected from the computer — recommended.
+- Pasted ICS file contents.
+- A user-provided ICS link, used only for the current runtime import — best effort only because many calendar systems block browser reads with CORS.
+
+The ICS link option is not the primary path. If used, the link is not hardcoded, not stored in the browser, and not written to local storage.
+
+Because this is a static single-file app, direct import from a link depends on the calendar provider allowing browser `fetch` requests with CORS. Many systems allow Google Calendar server-side subscription but still block browser JavaScript. If the provider blocks CORS, download the `.ics` file and upload it, or paste its contents.
+
+Import uses the month currently selected in the month picker plus the full leading/trailing weeks shown in the calendar grid. Events outside that visible range are skipped so a monthly import does not pull the whole calendar.
+
+Imported events are matched to the existing shift types by start/end time:
+
+| Shift | Time |
+|---|---:|
+| Morning | 06:00–14:30 |
+| Afternoon | 14:00–22:30 |
+| Night | 22:00–06:30, next day |
+| Mid | 10:00–18:30 |
+
+After import, shifts appear in the same cards and calendar grid as manual entries and can be edited, deleted, opened in Google Calendar, or exported again.
+
 ## ICS Export
 
 The ICS export button downloads one calendar file containing all selected shifts.
@@ -68,8 +94,8 @@ Event times are exported in UTC `Z` format for better compatibility with Google 
 
 1. Open the web app in a browser.
 2. Select the relevant month.
-3. Click `פתיחת לוח להזנת משמרות`.
-4. Add shifts by clicking or long-pressing days on the calendar.
+3. Choose `הזנה ידנית בלוח` or `ייבוא מקובץ ICS`.
+4. Add shifts manually by clicking or long-pressing days, or import from an ICS file/text/link.
 5. Use one of the calendar options:
    - Click a selected-shift card to create that single event in Google Calendar.
    - Click the ICS export button to export all selected shifts at once.
