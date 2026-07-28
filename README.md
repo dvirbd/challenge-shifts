@@ -9,6 +9,7 @@ The app is designed for manual shift entry: choose a month, tap the relevant day
 - Hebrew RTL interface
 - Fast manual shift selection
 - Optional ICS import from a local `.ics` file, pasted ICS text, or a best-effort calendar link
+- Special/other workday handling for ICS category `שונות`: choose training, custom name, or skip, with editable hours and notes
 - Full-week calendar view, including days from the previous or next month when needed
 - Four shift types: morning, afternoon, night, and mid
 - One shift per day
@@ -38,6 +39,7 @@ The app is designed for manual shift entry: choose a month, tap the relevant day
 - Long press on an empty day: selects `Mid`
 - Long press on an existing shift: clears the shift
 - Click a selected shift card: opens Google Calendar event creation for that specific shift
+- Long-press a selected shift card: edits notes for a regular shift, or all custom/special-shift details while keeping its date fixed
 - Click the `×` inside a selected shift card: deletes that shift without opening Google Calendar
 
 ## Google Calendar Links
@@ -50,8 +52,7 @@ The generated link includes:
 - Start/end time
 - Location
 - Time zone
-
-The link intentionally does **not** include a `details` parameter.
+- Notes/details, when added through the `+` flow or special-workday popup
 
 ## ICS Import
 
@@ -67,7 +68,11 @@ Because this is a static single-file app, direct import from a link depends on t
 
 Import uses the month currently selected in the month picker plus the full leading/trailing weeks shown in the calendar grid. Events outside that visible range are skipped so a monthly import does not pull the whole calendar.
 
-Imported events are matched to the existing shift types by start/end time:
+Imported events are accepted automatically when the Hebrew shift name in `SUMMARY` and the source hours identify the same shift type. If they disagree, all mismatched events are shown together in one review popup; each row shows the source name/hours and lets the user choose the resulting named shift or skip it. If either the name or hours are not recognized, that row offers every standard shift plus `שונות`; choosing `שונות` opens its detailed setup flow. A source event named `שונות` always uses that dedicated flow regardless of hours.
+
+Import review is ordered deliberately: the app resolves the complete batch of name/time mismatches first, then opens the detailed `שונות` dialogs in source-event order. Cancelling from the mismatch batch stops the import before any `שונות` dialog appears.
+
+In the batch mismatch-review dialog, `לא לשבץ` skips only that event and continues, while `ביטול הייבוא` aborts the entire import. The dedicated `שונות` dialog intentionally has no cancel-import action: use `לא לשבץ` to skip that special event.
 
 | Shift | Time |
 |---|---:|
@@ -87,15 +92,16 @@ The exported events include:
 - Shift title
 - Start/end time
 - Location
+- Description/notes, when provided
 
 Event times are exported in UTC `Z` format for better compatibility with Google Calendar and other calendar apps.
 
 ## Usage
 
 1. Open the web app in a browser.
-2. Select the relevant month.
+2. Select the relevant month. During the final seven days of a month, the picker defaults to the following month.
 3. Choose `הזנה ידנית בלוח` or `ייבוא מקובץ ICS`.
-4. Add shifts manually by clicking or long-pressing days, or import from an ICS file/text/link.
+4. Add shifts manually by clicking or long-pressing days, use `＋ הוספה` for date/notes entry, or import from an ICS file/text/link.
 5. Use one of the calendar options:
    - Click a selected-shift card to create that single event in Google Calendar.
    - Click the ICS export button to export all selected shifts at once.
