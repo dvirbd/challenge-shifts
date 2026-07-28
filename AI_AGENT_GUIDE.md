@@ -168,7 +168,8 @@ Important code locations:
 - `parseIcsProperty(line)` parses `NAME;PARAM=VALUE:content` lines.
 - `parseIcsEvents(text)` extracts `VEVENT` blocks.
 - `parseIcsDateTime(prop)` supports UTC `Z`, floating local values, and `TZID=Asia/Jerusalem`.
-- `matchShiftTypeFromTimes(start, end)` maps event wall-clock times to `SHIFT_TIMES`.
+- `shiftTypeFromSummary(summary)` maps the trailing Hebrew `SUMMARY` category to a standard shift type.
+- `matchShiftTypeFromTimes(start, end)` independently maps source wall-clock times. Automatic import is allowed only when the name-derived and time-derived types match.
 - `shiftFromIcsEvent(event)` converts one event to the app state shape.
 - `syncSelectionFromPickerNow()` reads the currently centered month/year picker values immediately before import; call it before filtering imported events.
 - `visibleRangeForMonth(year, month)` mirrors `renderGrid()` by including the Sunday-through-Saturday weeks that overlap the selected month.
@@ -183,10 +184,26 @@ Import UX rule:
 
 Mapping rule:
 
-- Match by exact start/end wall-clock times from `SHIFT_TIMES`, not by `SUMMARY` text.
+- Derive standard-shift candidates independently from the trailing Hebrew name in `SUMMARY` (`בוקר`, `צהריים`, `לילה`, `אמצע`) and from exact `SHIFT_TIMES`. Import automatically only when both identify the same type.
+- Collect all name/time disagreements for the visible range and resolve them in one batch popup. Each row must show source date, source name, source hours, and the shift implied by the hours. Choice buttons must display the actual resulting shift names (not generic “choose by name/time”) plus `לא לשבץ`.
+- Resolve the mismatch batch before opening any detailed `שונות` modal. Queue both source events named `שונות` and mismatch rows that the user reclassifies as `שונות`; after mismatch confirmation, process that queue in original source-event order. Cancelling the mismatch batch must stop the import before the special queue starts.
+- If either the source name or source hours do not identify a standard shift, show all four standard shift choices plus `שונות` and `לא לשבץ` for that row. Choosing `שונות` must continue into the detailed custom-shift modal with the source date fixed and source hours prefilled when available.
+- In the batch mismatch modal, `לא לשבץ` skips only that row while `ביטול הייבוא` aborts the whole in-progress import before any collected event is committed to `shifts`. The dedicated `שונות` modal must not show a cancel-import button; it offers save or `לא לשבץ` only.
+- Handle `SUMMARY` category `שונות` before standard matching so it always opens the dedicated special-shift flow, even if its hours equal a standard shift.
 - Import only events whose start date is inside the selected month's visible calendar range: the month plus any leading/trailing days needed to complete the first/last week. Feeds may contain multiple months and those must not all be imported together.
 - Night shift starts on the event start date and must end the next calendar day.
-- All-day events, missing `DTEND`, unsupported time zones, out-of-visible-range events, and non-matching hours are skipped with a user-facing skipped count.
+- All-day/missing/unsupported `DTSTART`, unsupported source `שונות` times, and out-of-visible-range events are skipped with a user-facing count. Unknown standard names/hours are user-resolvable through the all-types mismatch choices rather than silently skipped.
+
+
+Custom/special shifts:
+
+- `custom` shift objects represent imported/manual special workdays such as OTipo `SUMMARY` category `שונות`. They keep the same one-shift-per-date model but add `label`, `start`, `end`, `nextDay`, `usePrefix`, and optional `notes`.
+- `eventDataForShift(...)` must support both fixed `SHIFT_TIMES` shifts and custom shifts. Custom event titles are either `✈️🗺️ FOO - <label>` or the raw custom label when `usePrefix === false`.
+- Google Calendar links include `details=` only when notes exist; ICS export emits `DESCRIPTION` only when notes exist.
+- `openCustomModal(...)` is used for both imported `שונות` events and manual `+` entry. For imported `שונות`, emphasize the source date/time, default to `הדרכות`, and expose one dedicated `לא לשבץ` action (do not duplicate it inside the category select). For `אחר`, show the custom-name field and prefix checkbox.
+- Manual `+` entry supports regular shifts with date+notes only, and `שונות` with the same custom fields but no `לא לשבץ` option. Manual custom hours default to `09:00–17:00`.
+- A long press on a selected-shift chip calls `editShift(...)`. Regular shifts expose notes only; custom shifts expose category/name/hours/prefix/notes. Editing must keep the original date fixed and suppress the Google Calendar click that would normally follow the press.
+- `defaultPickerDate(...)` selects the current month normally, but defaults to the following month during the current month's final seven calendar days. Keep the year rollover behavior for late December.
 
 ## ICS Export
 
@@ -210,7 +227,7 @@ Current ICS details:
 [configured event location]
 ```
 
-This intentionally matches the user's preferred Google Calendar export style. Do not add `GEO`, `URL`, or `DESCRIPTION` map fields unless explicitly requested; this was tried and reverted.
+This intentionally matches the user's preferred Google Calendar export style. Do not add `GEO`, `URL`, or map fields unless explicitly requested; `DESCRIPTION` is used only for user-entered notes on manual/special shifts.
 
 Important code locations:
 
@@ -225,7 +242,7 @@ Important code locations:
 Each selected shift card in the chips list opens a Google Calendar event creation URL:
 
 ```text
-https://calendar.google.com/calendar/render?action=TEMPLATE&text=<TITLE>&dates=<START>/<END>&location=<LOCATION>&ctz=Asia/Jerusalem
+https://calendar.google.com/calendar/render?action=TEMPLATE&text=<TITLE>&dates=<START>/<END>&location=<LOCATION>&ctz=Asia/Jerusalem&details=<NOTES>
 ```
 
 Important code locations:
