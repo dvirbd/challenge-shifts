@@ -289,8 +289,9 @@ h1{text-align:center}
     <div id="custom-fields">
       <div class="form-row">
         <label for="custom-kind">איך לשבץ את השונות?</label>
-        <select id="custom-kind" onchange="updateCustomModalMode()">
+        <select id="custom-kind" onchange="changeCustomKind()">
           <option value="training">הדרכות</option>
+          <option value="crew-scheduling">💼🧑‍✈️Crew Scheduling</option>
           <option value="other">אחר</option>
         </select>
       </div>
@@ -381,6 +382,7 @@ const INFO   = { morning:{icon:'<svg viewBox="0 0 24 24" width="15" height="15" 
 const EVENT_LOCATION = "צ'אלנג' איירלינס (ישראל) בע\"מ, אורן 4, שוהם, Israel";
 const EVENT_TIMEZONE = 'Asia/Jerusalem';
 const EVENT_DETAILS = 'משמרת OCC';
+const CREW_SCHEDULING_LABEL = '💼🧑‍✈️Crew Scheduling';
 const EVENT_TITLE_PREFIX = '✈️🗺️ FOO - ';
 const SHIFT_TIMES = {
   // Edit these if shift hours change. night.nextDay=true means the event ends on the following date.
@@ -892,7 +894,7 @@ function openCustomModal(context) {
     document.getElementById('manual-shift-type').value = customModalContext.type || 'morning';
     document.getElementById('custom-date').value = dateInputValue(customModalContext.year || selY, customModalContext.month || (selM+1), customModalContext.day || 1);
     const customKind = isEdit
-      ? (customModalContext.customKind || (customModalContext.label === 'הדרכות' ? 'training' : 'other'))
+      ? (customModalContext.customKind || (customModalContext.label === 'הדרכות' ? 'training' : customModalContext.label === CREW_SCHEDULING_LABEL ? 'crew-scheduling' : 'other'))
       : 'training';
     document.getElementById('custom-kind').value = customKind;
     document.getElementById('custom-name').value = customKind === 'other' ? (customModalContext.label || '') : '';
@@ -921,6 +923,13 @@ function closeCustomModal(result) {
   customModalResolve = null;
   customModalContext = null;
   if (resolve) resolve(result);
+}
+function changeCustomKind() {
+  if (document.getElementById('custom-kind').value === 'crew-scheduling') {
+    document.getElementById('custom-start').value = '09:00';
+    document.getElementById('custom-end').value = '17:30';
+  }
+  updateCustomModalMode();
 }
 function updateCustomModalMode() {
   const manualType = document.getElementById('manual-shift-type').value;
@@ -951,12 +960,12 @@ function customShiftFromModal() {
   const start = timePartsFromHHMM(document.getElementById('custom-start').value);
   const end = timePartsFromHHMM(document.getElementById('custom-end').value);
   if (!start || !end) { alert('נא למלא שעות התחלה וסיום תקינות'); return null; }
-  const label = kind === 'training' ? 'הדרכות' : document.getElementById('custom-name').value.trim();
+  const label = kind === 'training' ? 'הדרכות' : kind === 'crew-scheduling' ? CREW_SCHEDULING_LABEL : document.getElementById('custom-name').value.trim();
   if (!label) { alert('נא למלא שם עבור אחר'); return null; }
   return {
     year:date.year, month:date.month, day:date.day, dateKey:dateKey(date.year,date.month,date.day),
     type:'custom', label, customKind:kind, start, end, nextDay:customNextDay(start, end),
-    usePrefix: kind === 'other' ? document.getElementById('custom-prefix').checked : true,
+    usePrefix: kind === 'crew-scheduling' ? false : kind === 'other' ? document.getElementById('custom-prefix').checked : true,
     notes
   };
 }

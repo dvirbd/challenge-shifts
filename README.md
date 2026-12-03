@@ -9,7 +9,7 @@ The app is designed for manual shift entry: choose a month, tap the relevant day
 - Hebrew RTL interface
 - Fast manual shift selection
 - Optional ICS import from a local `.ics` file, pasted ICS text, or a best-effort calendar link
-- Special/other workday handling for ICS category `שונות`: choose training, custom name, or skip, with editable hours and notes
+- Special/other workday handling for ICS category `שונות`: choose training, 💼🧑‍✈️Crew Scheduling (09:00–17:30, no title prefix), custom name, or skip, with editable hours and notes
 - Full-week calendar view, including days from the previous or next month when needed
 - Four shift types: morning, afternoon, night, and mid
 - One shift per day

@@ -201,6 +201,7 @@ Custom/special shifts:
 - `eventDataForShift(...)` must support both fixed `SHIFT_TIMES` shifts and custom shifts. Custom event titles are either `✈️🗺️ FOO - <label>` or the raw custom label when `usePrefix === false`.
 - Google Calendar links include `details=` only when notes exist; ICS export emits `DESCRIPTION` only when notes exist.
 - `openCustomModal(...)` is used for both imported `שונות` events and manual `+` entry. For imported `שונות`, emphasize the source date/time, default to `הדרכות`, and expose one dedicated `לא לשבץ` action (do not duplicate it inside the category select). For `אחר`, show the custom-name field and prefix checkbox.
+- The `crew-scheduling` custom preset uses the label `💼🧑‍✈️Crew Scheduling` and `usePrefix:false`. Selecting it sets hours to `09:00–17:30`; reopening for editing preserves saved hours.
 - Manual `+` entry supports regular shifts with date+notes only, and `שונות` with the same custom fields but no `לא לשבץ` option. Manual custom hours default to `09:00–17:00`.
 - A long press on a selected-shift chip calls `editShift(...)`. Regular shifts expose notes only; custom shifts expose category/name/hours/prefix/notes. Editing must keep the original date fixed and suppress the Google Calendar click that would normally follow the press.
 - `defaultPickerDate(...)` selects the current month normally, but defaults to the following month during the current month's final seven calendar days. Keep the year rollover behavior for late December.
